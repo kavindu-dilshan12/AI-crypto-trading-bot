@@ -1,0 +1,49 @@
+AI CRYPTO TRADING BOT — COMPLETE PAPER BUILD
+
+1) Extract this folder to:
+   C:\Projech 02\AI-Crypto-Trading-Bot-complete
+
+2) PowerShell:
+   cd "C:\Projech 02\AI-Crypto-Trading-Bot-complete"
+   & "C:\Projech 02\AI-Crypto-Trading-Bot\.venv\Scripts\Activate.ps1"
+   python -m pip install -r requirements.txt
+   .\run_checks.ps1
+   python main.py --once
+
+3) If diagnostic is good:
+   python main.py
+
+4) Long-run optional supervisor:
+   .\run_bot_forever.ps1
+
+5) Reports:
+   python -m validation.paper_validation
+   python -m backtesting.engine --limit 50000
+   python -m backtesting.tuner --limit 50000
+
+6) Bigger history (optional, public Binance data):
+   python -m collector.history_backfill
+
+Paper mode does not require .env/API keys.
+The existing paper SELL state from the uploaded project is preserved.
+This build is paper-only in main.py and does not guarantee profit.
+
+ADVANCED ANALYSIS BUILD
+-----------------------
+Default advanced mode is OBSERVE. It displays/journals liquidity, structure,
+FVG, Fibonacci, order-flow proxy and wave heuristic but DOES NOT alter trades.
+
+If moving from the previous complete build, stop the old bot first, then run:
+    .\MIGRATE_FROM_COMPLETE.ps1
+
+Then:
+    .\run_checks.ps1
+    python main.py --once
+    .\run_bot_forever.ps1
+
+After collecting observations:
+    .\run_advanced_review.ps1
+
+Do not switch BOT_ADVANCED_MODE to GATE/WEIGHT until its behavior has been
+backtested and paper-reviewed. True price-level footprint is not fabricated;
+the current order-flow component is clearly marked as an OHLCV proxy.
