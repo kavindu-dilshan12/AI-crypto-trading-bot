@@ -1,0 +1,42 @@
+S6.3 PAPER-ONLY LOCAL TESTING PACKAGE — HOLD / NOT PILOT APPROVED
+
+This archive contains the S6.3 source files PLUS the .env and selected data
+files copied byte-for-byte from the owner-uploaded original ZIP. No secret
+values were printed, edited, or generated. The .env may contain sensitive
+API keys: keep this archive private, do not share or commit it to Git.
+
+Database integrity warning:
+- data/trading_journal.db in this ZIP has SHA256: A95489EFD6166B5B69ACF2BD33F2A6AC3FE4C4A30B7FFCA79AC79D35D48D2A2C
+- Earlier owner-accepted baseline SHA256: 08EFCB04744C3B4130DFB0A8744EDB3FF098D59B41FDB9A8504D2F7F6243CFBD
+- These are NOT equal. The baseline mismatch is unresolved and NOT approved.
+- Do NOT treat this DB as a validated historical baseline or overwrite your
+  canonical database with it without reconciling the discrepancy.
+
+No real-money trading or live exchange order placement is authorized.
+Phase 3 and the supervised paper pilot remain HOLD pending Windows testing,
+full regression, reconciliation, safety review, and explicit owner approval.
+
+Keep your existing project and original database backed up. Extract this ZIP
+into a NEW directory. Do not merge it over the existing project. Historical
+runtime status and caches may be stale. No trading pilot was executed here.
+
+The original ZIP did not contain data/trades.csv, SQLite -wal, or -shm files.
+The original ZIP was not modified. This archive excludes .git, .venv, caches,
+and the unrelated file 'full finish project.txt'.
+
+Copied original files (size in bytes and SHA256):
+.env | 2588 | 2F47C8BB6B794F3FC7CB1BA838A0D3E47901B1A060EFF03B9310E29E91E31F8B
+data/advanced_signals.csv | 846809 | 7E223626F51F2AB59282B38DF696FF3488EAEFC2CF3B98C752F4E1CA3FE63756
+data/backtest_report.json | 1813 | E50C5E590CD9E285679B3505261076AB4DD315D978F23FE4640AB95207C5B0AF
+data/backtest_trades.csv | 416 | 6704B642DC279813DFDE27F86624D06B22C155047046F9176969FDB169910D37
+data/backtest_tuning.json | 10891 | 624DD40057B5A283BBF92197659898DC3E424A5520CFD6CABB8FDA34F6502AC5
+data/BTCUSDT_1h.csv | 1006 | 7BED9A585CF78FA1EADCA06EC9CB17C2356098DE0564377510A0AE1402BDFB14
+data/fundamental_cache.json | 26724 | DCAEDFE6007551FB875CBEAA3926A6D4E4D6B6F90363A9EAFE028B690C05A47C
+data/market_data.db | 1720320 | E6374BB3C84B1E11EC9BC571EF7D8F9BB154230A85724523BBE6199F91536F97
+data/paper_state.json | 212 | FA12CC7CDE2E727726B3C283C7D8A37F75850B719641EC6A33190D19C3CB2A3D
+data/runtime_state.json | 71 | 6B579D34AD41087D3098528016E4750D71B75D6CC92C705CC12721D5BCC12FC6
+data/runtime_status.json | 617 | 15CC2F6D1C77984D3301B3DD358040B0226B5C6F43AB4ED7E174F14EF64A483B
+data/signals.csv | 26567 | D73D3794D2CAC9CBEF6946A73A1E9B60E000EB9B931968BDB691AD4038A8B2AE
+data/signal_lifecycle.json | 3263 | B1E8EE9FA0E0A50C96BC44E88D1F0B5EF0C7D7AA409C8048E017B739E64AD39A
+data/trading_journal.db | 7462912 | A95489EFD6166B5B69ACF2BD33F2A6AC3FE4C4A30B7FFCA79AC79D35D48D2A2C
+data/validation_runtime.json | 296 | 85CA19E75247409E3D314F42BC0411AE92F90582D81EE2555CB910975A0BE1DF

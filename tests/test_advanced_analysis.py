@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import timedelta
 import pandas as pd
 
 from advanced_analysis.common import confirmed_swings
@@ -16,7 +17,7 @@ def _df(closes: list[float], volume: float = 1000.0) -> pd.DataFrame:
         low = min(open_price, close) - 0.6
         rows.append(
             {
-                "Open Time": pd.Timestamp("2026-01-01", tz="UTC") + pd.Timedelta(hours=i),
+                "Open Time": pd.Timestamp("2026-01-01", tz="UTC") + timedelta(hours=i),
                 "Open": open_price,
                 "High": high,
                 "Low": low,

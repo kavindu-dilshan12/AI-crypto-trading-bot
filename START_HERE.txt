@@ -1,49 +1,61 @@
-AI CRYPTO TRADING BOT — COMPLETE PAPER BUILD
+S6.3 MULTI-COIN PAPER + TELEGRAM SOURCE UPGRADE — 2026-11-22
+===========================================================
+READ FIRST: START_MULTI_COIN_HERE.md
 
-1) Extract this folder to:
-   C:\Projech 02\AI-Crypto-Trading-Bot-complete
+NEW RUNNER: run_multi_coin.py (explicit watchlist, isolated PAPER state,
+original full analysis, symbol-aware monitoring, Telegram alerts).
+NO REAL BINANCE ORDERS. NO NEW PAPER PILOT AUTHORIZED BY THIS ZIP.
+Original BTC main.py remains available for legacy checks.
 
-2) PowerShell:
-   cd "C:\Projech 02\AI-Crypto-Trading-Bot-complete"
-   & "C:\Projech 02\AI-Crypto-Trading-Bot\.venv\Scripts\Activate.ps1"
+--- ORIGINAL S6.3 NOTES ---
+
+S6.3 SAFETY CANDIDATE — PHASE 3 HOLD / NO PILOT AUTHORIZED
+=============================================================
+This ZIP is source-only. It intentionally omits .env, full finish project.txt,
+.git, .venv and all canonical trading-state and journal files.
+Do NOT overwrite or reset the original data directory.
+Do NOT run run_bot_forever.ps1, run_bot.ps1 or --pilot before owner sign-off.
+See S6_3_HANDOFF.md and README.md for isolated Windows verification.
+
+AI CRYPTO TRADING BOT — FINAL BTC PAPER BUILD
+==============================================
+
+1) Keep your real .env local. Never push it to GitHub.
+
+2) Create/activate the virtual environment (the delivered ZIP does not include `.venv`):
+   python -m venv .venv
+   & ".\.venv\Scripts\Activate.ps1"
+
+3) Install/update dependencies:
    python -m pip install -r requirements.txt
+
+4) Run all checks:
    .\run_checks.ps1
+
+5) Optional: check fundamental provider health:
+   .\run_fundamental_check.ps1
+
+6) Run one diagnostic cycle first:
    python main.py --once
 
-3) If diagnostic is good:
-   python main.py
+IMPORTANT MIGRATED-TRADE NOTE
+-----------------------------
+This ZIP does NOT include the uploaded paper state. If Trade #1 is still OPEN, the
+first bot cycle will replay missing completed 1m Binance candles before trusting
+the live tick. An offline TP/SL/BE/trailing event can therefore settle the old
+trade and update the paper account/history automatically.
 
-4) Long-run optional supervisor:
-   .\run_bot_forever.ps1
+7) STOP after isolated verification. Continuous paper mode remains unauthorized.
 
-5) Reports:
-   python -m validation.paper_validation
-   python -m backtesting.engine --limit 50000
-   python -m backtesting.tuner --limit 50000
+HISTORY
+-------
+python main.py --history 20
+python main.py --trade 1
 
-6) Bigger history (optional, public Binance data):
-   python -m collector.history_backfill
+FUNDAMENTAL MODE
+----------------
+Default: OBSERVE
+Fundamentals are strictly OBSERVE-only and never alter trading decisions.
+Do not enable GATE, WEIGHT or PRE_EVENT_PAPER for fundamental analysis.
 
-Paper mode does not require .env/API keys.
-The existing paper SELL state from the uploaded project is preserved.
-This build is paper-only in main.py and does not guarantee profit.
-
-ADVANCED ANALYSIS BUILD
------------------------
-Default advanced mode is OBSERVE. It displays/journals liquidity, structure,
-FVG, Fibonacci, order-flow proxy and wave heuristic but DOES NOT alter trades.
-
-If moving from the previous complete build, stop the old bot first, then run:
-    .\MIGRATE_FROM_COMPLETE.ps1
-
-Then:
-    .\run_checks.ps1
-    python main.py --once
-    .\run_bot_forever.ps1
-
-After collecting observations:
-    .\run_advanced_review.ps1
-
-Do not switch BOT_ADVANCED_MODE to GATE/WEIGHT until its behavior has been
-backtested and paper-reviewed. True price-level footprint is not fabricated;
-the current order-flow component is clearly marked as an OHLCV proxy.
+This build is paper-trading software. It does not guarantee profitable signals.

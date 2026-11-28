@@ -1,0 +1,22 @@
+....................................................F................... [ 47%]
+........................................................................ [ 94%]
+.........                                                                [100%]
+=================================== FAILURES ===================================
+________________ test_35_no_changes_to_fundamental_observe_only ________________
+
+tmp_dir = PosixPath('/tmp/pytest-of-root/pytest-1/test_35_no_changes_to_fundamen0')
+
+    def test_35_no_changes_to_fundamental_observe_only(tmp_dir: Path):
+        from fundamental.engine import FundamentalEngine
+        f_engine = FundamentalEngine(db_path=tmp_dir / "costs_journal.db")
+        # Fundamental engine remains strictly observe-only
+        cached = f_engine.get_cached()
+>       assert isinstance(cached, dict)
+E       assert False
+E        +  where False = isinstance(None, dict)
+
+tests/test_paper_trading_costs.py:716: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_paper_trading_costs.py::test_35_no_changes_to_fundamental_observe_only - assert False
+ +  where False = isinstance(None, dict)
+1 failed, 152 passed in 1.62s

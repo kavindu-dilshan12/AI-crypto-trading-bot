@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import timedelta
 import json
 from math import isfinite
 
@@ -56,15 +57,15 @@ PREFERRED_EXECUTION_TIMEFRAMES = ("5m", "15m", "1h")
 TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d", "1w", "1M"]
 
 _DELTAS = {
-    "1m": pd.Timedelta(minutes=1),
-    "5m": pd.Timedelta(minutes=5),
-    "15m": pd.Timedelta(minutes=15),
-    "30m": pd.Timedelta(minutes=30),
-    "1h": pd.Timedelta(hours=1),
-    "2h": pd.Timedelta(hours=2),
-    "4h": pd.Timedelta(hours=4),
-    "1d": pd.Timedelta(days=1),
-    "1w": pd.Timedelta(days=7),
+    "1m": timedelta(minutes=1),
+    "5m": timedelta(minutes=5),
+    "15m": timedelta(minutes=15),
+    "30m": timedelta(minutes=30),
+    "1h": timedelta(hours=1),
+    "2h": timedelta(hours=2),
+    "4h": timedelta(hours=4),
+    "1d": timedelta(days=1),
+    "1w": timedelta(days=7),
 }
 
 
@@ -259,7 +260,7 @@ def run(
                 snap = _snapshot(normalized, primary_close_time)
                 if PRIMARY_TIMEFRAME in snap:
                     try:
-                        strategy = strategy_analyze(snap)
+                        strategy = strategy_analyze(snap, now_dt=primary_close_time)
                         market = analyze_primary_market(snap)
                         base_decision = make_decision(market, strategy)
                         # OBSERVE mode has no execution effect, so the normal

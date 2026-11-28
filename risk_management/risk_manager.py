@@ -1,5 +1,5 @@
 from risk_management.position_size import calculate as position_size
-from risk_management.risk_reward import calculate as risk_reward
+from risk_management.risk_reward import calculate as risk_reward, calculate_net_rr
 
 
 # ==========================================================
@@ -12,6 +12,17 @@ def analyze(
     signal="BUY",
     risk_percent=2.0,
     reward_multiple=2.0,
+    *,
+    trading_costs_enabled: bool | None = None,
+    fee_rate: float | None = None,
+    spread_enabled: bool | None = None,
+    spread_bps: float | None = None,
+    slippage_enabled: bool | None = None,
+    slippage_bps: float | None = None,
+    partial_tp_enabled: bool | None = None,
+    partial_tp_r: float | None = None,
+    partial_close_fraction: float | None = None,
+    return_net_rr: bool = False,
 ):
     """
     Create a direction-aware risk-managed trade plan.
@@ -69,6 +80,13 @@ def analyze(
         risk_percent,
         entry_price,
         sl,
+        signal=signal,
+        trading_costs_enabled=trading_costs_enabled,
+        fee_rate=fee_rate,
+        spread_enabled=spread_enabled,
+        spread_bps=spread_bps,
+        slippage_enabled=slippage_enabled,
+        slippage_bps=slippage_bps,
     )
 
     rr = risk_reward(
@@ -77,7 +95,24 @@ def analyze(
         tp,
     )
 
-    return {
+    net_rr_dict = calculate_net_rr(
+        entry_price=entry_price,
+        stop_loss=sl,
+        take_profit=tp,
+        signal=signal,
+        position_size=float(lot),
+        trading_costs_enabled=trading_costs_enabled,
+        fee_rate=fee_rate,
+        spread_enabled=spread_enabled,
+        spread_bps=spread_bps,
+        slippage_enabled=slippage_enabled,
+        slippage_bps=slippage_bps,
+        partial_tp_enabled=partial_tp_enabled,
+        partial_tp_r=partial_tp_r,
+        partial_close_fraction=partial_close_fraction,
+    )
+
+    res = {
         "signal": signal,
         "entry": float(entry_price),
         "stop_loss": float(sl),
@@ -86,6 +121,21 @@ def analyze(
         "risk_reward": rr,
         "risk_percent": float(risk_percent),
     }
+
+    if return_net_rr:
+        res.update({
+            "reference_rr": net_rr_dict["reference_rr"],
+            "executed_gross_rr": net_rr_dict["executed_gross_rr"],
+            "modeled_net_rr": net_rr_dict["effective_net_rr"],
+            "modeled_full_net_rr": net_rr_dict["modeled_full_net_rr"],
+            "modeled_partial_net_rr": net_rr_dict["modeled_partial_net_rr"],
+            "modeled_all_in_risk": net_rr_dict["modeled_all_in_risk"],
+            "modeled_net_reward": net_rr_dict["modeled_partial_net_reward" if net_rr_dict.get("partial_tp_enabled") else "modeled_full_net_reward"],
+            "is_net_rr_eligible": net_rr_dict["is_eligible"],
+            "net_rr_rejection_reason": net_rr_dict["rejection_reason"],
+        })
+
+    return res
 
 
 if __name__ == "__main__":

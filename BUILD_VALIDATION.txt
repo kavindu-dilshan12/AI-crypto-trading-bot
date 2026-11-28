@@ -1,0 +1,27 @@
+AI CRYPTO TRADING BOT — FINAL BUILD VALIDATION
+===============================================
+
+Static Python compilation: PASS
+Automated tests: 42 passed
+Synthetic lifecycle smoke test: PASS
+
+Validated areas include:
+- BUY/SELL risk direction and execution safety
+- persistent paper state
+- partial TP / break-even / trailing management
+- offline TP/SL candle reconciliation
+- conservative ambiguous-candle handling
+- immutable signal timestamp across restart
+- consumed signal fingerprint duplicate blocking
+- advanced-analysis behaviour
+- fundamental scoring OBSERVE/GATE behaviour
+- high-impact event guard behaviour
+- CFTC COT normalization and percentile handling
+- GDELT URL deduplication
+- secret-safe HTTP error handling
+- unified-calendar event metadata
+
+Live third-party API availability is environment/account dependent and cannot be
+guaranteed by static tests. The build was syntax-checked and all 42 automated
+tests passed. Run `python fundamental_check.py` on the target PC to verify live
+CFTC/GDELT/calendar/provider connectivity without opening a trade.

@@ -15,9 +15,11 @@ class RuntimeTracker:
     as active validation time.
     """
 
-    def __init__(self, path=VALIDATION_RUNTIME_FILE, max_heartbeat_credit_seconds: float = 120.0):
+    def __init__(self, path=VALIDATION_RUNTIME_FILE, max_heartbeat_credit_seconds: float = 120.0, read_only: bool = False):
         self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.read_only = bool(read_only)
+        if not self.read_only:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
         self.max_credit = float(max_heartbeat_credit_seconds)
 
     def _load(self) -> dict:
@@ -58,6 +60,8 @@ class RuntimeTracker:
             "active_hours": accumulated / 3600.0,
             "session_count": sessions,
         }
+        if self.read_only:
+            return payload
         temp = self.path.with_suffix(self.path.suffix + ".tmp")
         temp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         temp.replace(self.path)

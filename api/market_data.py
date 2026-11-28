@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
+import os
 
 import pandas as pd
 
 from api.binance_client import market_client
+from api.shared_cache import shared_market_cache
+from api.rate_limiter import shared_rate_limiter, RequestPriority
 
 
 # ==========================================================
@@ -91,6 +94,9 @@ def _validate_interval(
 
 def get_live_price(
     symbol: str = DEFAULT_SYMBOL,
+    use_cache: bool = True,
+    priority: int = 1,
+    max_cache_age: Optional[float] = None,
 ) -> float:
 
     """
@@ -102,7 +108,16 @@ def get_live_price(
 
     symbol = str(symbol).strip().upper()
 
+    if use_cache:
+        # High-priority position monitoring requires tight freshness (max 1.5s)
+        # to ensure local SL/TP decisions never act on stale prices
+        effective_max_age = max_cache_age if max_cache_age is not None else (1.5 if priority == 1 else 10.0)
+        cached_price = shared_market_cache.get_ticker(symbol, max_age_seconds=effective_max_age)
+        if cached_price is not None and cached_price > 0:
+            return cached_price
+
     try:
+        shared_rate_limiter.acquire(weight=1, priority=priority)
 
         ticker = market_client.get_symbol_ticker(
             symbol=symbol
@@ -122,10 +137,13 @@ def get_live_price(
                 f"Ticker response has no price for {symbol}"
             )
 
-        return _safe_float(
+        val = _safe_float(
             price,
             default=0.0
         )
+        if val > 0:
+            shared_market_cache.put_ticker(symbol, val)
+        return val
 
     except Exception as e:
 
@@ -253,6 +271,8 @@ def get_candles(
     interval: str = "1h",
     limit: int = DEFAULT_CANDLE_LIMIT,
     closed_only: bool = True,
+    use_cache: bool = True,
+    priority: int = 3,
 ) -> pd.DataFrame:
 
     """
@@ -268,6 +288,13 @@ def get_candles(
         Close
         Volume
     """
+
+    if use_cache:
+        cached_df = shared_market_cache.get_candles(symbol, interval, limit, closed_only=closed_only)
+        if cached_df is not None and len(cached_df) >= min(int(limit), 5):
+            return cached_df
+
+    shared_rate_limiter.acquire(weight=2, priority=priority)
 
     # Request one extra candle when possible because Binance normally
     # includes the currently-forming candle as the last kline.
@@ -402,6 +429,9 @@ def get_candles(
     df = df.reset_index(
         drop=True
     )
+
+    if not df.empty and use_cache:
+        shared_market_cache.put_candles(symbol, interval, limit, df, closed_only=closed_only)
 
     return df
 
@@ -687,3 +717,83 @@ def get_historical_candles(
         .sort_values("Open Time")
         .reset_index(drop=True)
     )
+
+# ==========================================================
+# HISTORICAL RANGE (GAP RECONCILIATION)
+# ==========================================================
+
+def get_candles_between(
+    symbol: str,
+    interval: str,
+    start_time,
+    end_time=None,
+    *,
+    request_pause_seconds: float = 0.08,
+) -> pd.DataFrame:
+    """Fetch completed Binance candles across an arbitrary time range.
+
+    This is used by the restart/network-gap reconciliation engine so a TP/SL
+    touched while the bot was offline cannot be missed merely because price
+    moved away before the next live tick.
+    """
+    import time as _time
+
+    interval = _validate_interval(interval)
+    start = pd.Timestamp(start_time)
+    if start.tzinfo is None:
+        start = start.tz_localize("UTC")
+    else:
+        start = start.tz_convert("UTC")
+    end = pd.Timestamp.now(tz="UTC") if end_time is None else pd.Timestamp(end_time)
+    if end.tzinfo is None:
+        end = end.tz_localize("UTC")
+    else:
+        end = end.tz_convert("UTC")
+    if end <= start:
+        return pd.DataFrame(columns=["Open Time", "Close Time", "Open", "High", "Low", "Close", "Volume"])
+
+    start_ms = int(start.timestamp() * 1000)
+    end_ms = int(end.timestamp() * 1000)
+    rows = []
+    next_start = start_ms
+
+    while next_start < end_ms:
+        try:
+            batch = market_client.get_klines(
+                symbol=str(symbol).upper().strip(),
+                interval=interval,
+                startTime=next_start,
+                endTime=end_ms,
+                limit=1000,
+            )
+        except Exception as exc:
+            raise RuntimeError(f"Unable to fetch reconciliation candles for {symbol} {interval}: {exc}") from exc
+        if not batch:
+            break
+        for k in batch:
+            if len(k) < 7:
+                continue
+            close_ms = int(k[6])
+            if close_ms > end_ms:
+                continue
+            rows.append({
+                "Open Time": pd.to_datetime(k[0], unit="ms", utc=True),
+                "Close Time": pd.to_datetime(close_ms, unit="ms", utc=True),
+                "Open": _safe_float(k[1]), "High": _safe_float(k[2]),
+                "Low": _safe_float(k[3]), "Close": _safe_float(k[4]),
+                "Volume": _safe_float(k[5]),
+            })
+        last_open = int(batch[-1][0])
+        candidate = last_open + 1
+        if candidate <= next_start:
+            break
+        next_start = candidate
+        if len(batch) < 1000:
+            break
+        if request_pause_seconds > 0:
+            _time.sleep(float(request_pause_seconds))
+
+    if not rows:
+        return pd.DataFrame(columns=["Open Time", "Close Time", "Open", "High", "Low", "Close", "Volume"])
+    df = pd.DataFrame(rows).drop_duplicates(subset=["Open Time"], keep="last").sort_values("Open Time")
+    return df.reset_index(drop=True)

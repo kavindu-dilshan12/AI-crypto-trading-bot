@@ -1,5 +1,6 @@
-import sqlite3
+import os
 from pathlib import Path
+import sqlite3
 
 import pandas as pd
 
@@ -30,7 +31,7 @@ SUPPORTED_TIMEFRAMES = [
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DATABASE_DIR = BASE_DIR / "data"
+DATABASE_DIR = Path(os.getenv("BOT_DATA_DIR", str(BASE_DIR / "data")))
 
 DATABASE_DIR.mkdir(
     parents=True,

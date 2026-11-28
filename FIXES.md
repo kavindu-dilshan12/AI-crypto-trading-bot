@@ -1,67 +1,89 @@
-# Complete Upgrade Summary
+# Final Build — Changes and Fixes
 
-## 1) Paper dashboard/account
-- Starting balance, realized balance, live equity.
-- Realized/unrealized P&L and separate equity/realized ROI.
-- Original/remaining position size, remaining notional and R progress.
-- Partial target, break-even/trailing state, recent closed trades.
-- Profit factor, expectancy and max drawdown; live open-position equity drawdown is tracked too.
+## Trade close / restart correctness
 
-## 2) Trade management
-- Direction-correct BUY/SELL partial TP.
-- Default 50% partial close at 1R.
-- Break-even stop at configurable R threshold.
-- One-way profit-protecting trailing stop.
-- Partial realized P&L credited immediately; remaining size tracked separately.
-- Legacy paper state migrated atomically.
+- Added persistent `last_market_check_time` and restart/network-gap reconciliation.
+- Missing completed 1m Binance candles are replayed chronologically before the next live tick is trusted.
+- Reconciliation applies partial TP, break-even, trailing-stop logic, final TP and SL.
+- Ambiguous same-candle stop + profit touches resolve conservatively instead of assuming the profitable chronology.
+- Reconciled exits preserve historical close time and settle the paper account immediately.
 
-## 3) Entry quality
-- Stable signal no longer means immediate entry.
-- Pending setup waits for pullback/retest and confirmation.
-- Completed 5m/15m alignment check.
-- Max chase, invalidation and expiry guards.
-- Pending/stable state survives restart.
+## Persistent signal lifecycle
 
-## 4) Backtest/tuning
-- Timestamp-aligned, fully closed multi-timeframe candles only.
-- 5m execution when available.
-- Existing position is processed before a new 1h close decision.
-- Conservative same-bar rule: if stop and profit are both touched, stop is assumed first.
-- Break-even/trailing changes made inside a candle take effect on later bars, avoiding intrabar lookahead.
-- Expectancy, average R, profit factor, ROI and drawdown metrics.
-- Chronological 70/30 tuner with minimum-sample guard; live settings are never auto-changed from an insufficient sample.
-- Public historical backfill tool and `--limit` CLI support.
+- Added `data/signal_lifecycle.json` with atomic writes.
+- Active signals keep immutable `signal_id`, original generated time, side, primary candle, reason and original confidence across restarts.
+- Signals link to the paper trade ID.
+- Traded signal fingerprints are consumed so the same primary setup cannot be reopened as a fresh trade after close.
+- Legacy open positions are migrated into an active lifecycle record without resetting their original open time.
 
-## 5) Logging/journal
-- SQLite + CSV signal journal with reason/action.
-- SQLite + CSV trade-event journal with event reason, entry/exit price, quantity, P&L and balance.
-- OPEN, PARTIAL_TP, BREAK_EVEN, TRAILING_STOP and CLOSE events.
+## Paper state / trade management
 
-## 6) Long-run validation
-- Persistent paper account and runtime heartbeat.
-- Offline/stopped gaps are not credited as active validation runtime.
-- Gates for active hours, sample size, PF, drawdown, expectancy and realized ROI.
-- Validation never auto-enables real-money trading.
-- Optional PowerShell supervisor restarts the bot only after abnormal process exit.
+- Paper state schema upgraded while migrating older files.
+- Open positions preserve remaining size, realized P&L, dynamic stop state, signal metadata and fundamental snapshot.
+- Closed trades store close time, duration, balance after settlement and close reason.
+- Existing partial TP / break-even / trailing management remains direction-aware for BUY and SELL.
 
-## Additional reliability work
-- Paper mode no longer requires Binance API keys.
-- Current/incomplete Binance candles excluded from live strategy calculations.
-- Indicator calculations use causal pandas-only implementations; no `pandas_ta` dependency.
-- Canonical `data/market_data.db` used throughout.
-- BUY/SELL risk levels and execution-safety checks remain direction-correct.
-- Current paper position from the latest upload is preserved.
-- Test suite includes core direction/safety, persistence migration, entry retest/confirmation, trade management, causal indicators, no-lookahead candle visibility, journaling, live drawdown and runtime accounting.
+## Complete history
 
-## Advanced confluence upgrade
-- Added causal confirmed-swing market structure and BOS analysis.
-- Added equal-high/equal-low liquidity maps and liquidity-sweep/rejection detection.
-- Added ICT-style completed-candle fair-value gaps.
-- Added confirmed-swing Fibonacci retracement/value zones and extensions.
-- Added a deliberately low-weight Elliott-style swing heuristic rather than subjective forced wave labels.
-- Added an OHLCV pressure/absorption proxy and clearly labels it as a proxy, not true footprint data.
-- Advanced confluence defaults to OBSERVE mode so it cannot alter the current paper strategy during the initial validation period.
-- Optional GATE mode may only block a strongly contradicted entry; it cannot reverse the trade side.
-- Optional WEIGHT mode only adjusts confidence within a small configured cap.
-- Added `advanced_signals.csv`, SQLite advanced journal columns, and `run_advanced_review.ps1`.
-- Backtest uses the same advanced decision wrapper, so GATE/WEIGHT can be evaluated causally before live paper use.
+- Extended SQLite journal with `trades`, `fundamental_snapshots`, `source_health`, `fundamental_events` and `fundamental_reactions` data.
+- Added `python main.py --history [N]`.
+- Added `python main.py --trade <id>` with merged SQLite + legacy position-management timeline.
+- Dashboard shows the most recent settled trades.
+
+## Fundamental / macro engine
+
+Added `fundamental/` with:
+- free/public CFTC COT positioning adapter (TFF + Disaggregated futures-only)
+- unified official economic calendar from FRED/BLS/BEA/Federal Reserve
+- ECB / BoE / BoJ / BoC central-bank schedule layer
+- GDELT DOC 2.0 + Context 2.0 news adapter with URL deduplication
+- Trading Economics optional calendar/consensus/actual adapter
+- BLS public API context
+- BEA national-accounts adapter
+- official Federal Reserve monetary-policy RSS
+- FRED rates/USD/liquidity context
+- Cleveland Fed inflation-nowcast parser
+- Atlanta Fed GDPNow parser for GDP pre-release context
+- optional licensed CME FedWatch adapter (no website scraping)
+- CoinMarketCal crypto events
+- Financial Modeling Prep optional crypto + forex-news fallback
+- event scoring, source-health handling and secret-safe HTTP errors
+- release/reaction history at 5m, 15m, 1h, 4h and 24h
+
+Fundamental source failures are isolated. Missing optional API keys do not crash paper mode.
+
+### Refresh policy
+
+- Economic calendar uses the normal cadence and can switch to a faster cadence around high-impact releases.
+- Slow official/FRED context is cached for the configured slow-context interval.
+- Crypto-news/event sources remain on the normal cadence even during fast event polling.
+- Fundamental mode remains `OBSERVE` by default.
+
+## Dashboard
+
+Added clear separation between:
+- process uptime
+- persistent signal age
+- persistent trade age
+- current technical analysis
+- advanced analysis
+- fundamental/macro context
+- source health / next event / countdown
+- reconciliation state
+- trade history/performance
+
+## Future Forex / Gold foundation
+
+Added `market_providers/` abstraction:
+- Binance provider
+- OANDA v20 provider
+- provider factory
+
+The current final BTC pipeline remains Binance by design. Forex/Gold activation is a later validation phase, not an automatic provider switch.
+
+## Safety / limitations
+
+- Fundamental pre-release estimates are probability/context models, not advance knowledge of unpublished official data.
+- `PRE_EVENT_PAPER` is available only for paper experimentation and is not the default.
+- Historical/reaction samples can be small and source APIs can be delayed/unavailable.
+- Passing tests/backtests/validation gates does not guarantee future profitability.
